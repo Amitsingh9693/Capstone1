@@ -3,6 +3,7 @@ const http = require('http');
 const { Server } = require('socket.io');
 const app = require('./app');
 const connectDB = require('./config/db');
+const { ensureSeeded } = require('./config/seed');
 const { setSocketIO } = require('./services/notificationService');
 const { setQueueSocketIO } = require('./services/queueService');
 
@@ -52,7 +53,8 @@ io.on('connection', (socket) => {
 });
 
 // Start Server after connecting to MongoDB
-connectDB().then(() => {
+connectDB().then(async () => {
+  await ensureSeeded();
   server.listen(PORT, () => {
     console.log(`[Server] Farmer Procurement API Server running on http://localhost:${PORT}`);
     console.log(`[Server] Live Socket.IO ready for real-time queue streaming.`);

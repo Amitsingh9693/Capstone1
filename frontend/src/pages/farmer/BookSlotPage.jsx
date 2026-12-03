@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../../services/api';
 import confetti from 'canvas-confetti';
+import { getGoogleMapsDirectionsUrl } from '../../utils/locationUtils';
 import { 
   Calendar, 
   Clock, 
@@ -12,7 +13,10 @@ import {
   AlertCircle, 
   ArrowRight,
   ShieldCheck,
-  Wheat
+  Wheat,
+  LocateFixed,
+  Navigation,
+  ExternalLink
 } from 'lucide-react';
 
 export const BookSlotPage = () => {
@@ -35,6 +39,26 @@ export const BookSlotPage = () => {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [bookingSuccess, setBookingSuccess] = useState(null);
+  const [farmerLocation, setFarmerLocation] = useState(null);
+  const [locating, setLocating] = useState(false);
+
+  const handleUseMyLocation = () => {
+    if (!navigator.geolocation) return;
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setFarmerLocation({
+          lat: Number(pos.coords.latitude.toFixed(6)),
+          lng: Number(pos.coords.longitude.toFixed(6))
+        });
+        setLocating(false);
+      },
+      () => {
+        setLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  };
 
   useEffect(() => {
     // 1. Fetch farmer's crop registrations
@@ -50,13 +74,19 @@ export const BookSlotPage = () => {
       .finally(() => setLoading(false));
   }, []);
 
-  // When crop registration changes, fetch AI Centre Recommendations
+  // When crop registration or farmer GPS location changes, fetch AI Centre Recommendations
   useEffect(() => {
     if (!selectedCropReg) return;
 
-    api.get(`/ai/recommend-centres?cropId=${selectedCropReg.cropId?._id}`)
+    const params = new URLSearchParams({ cropId: selectedCropReg.cropId?._id });
+    if (farmerLocation?.lat != null && farmerLocation?.lng != null) {
+      params.set('lat', farmerLocation.lat);
+      params.set('lng', farmerLocation.lng);
+    }
+
+    api.get(`/ai/recommend-centres?${params.toString()}`)
       .then((res) => {
-        const recs = res.data.data || [];
+        const recs = (res.data.data || []).filter((r) => r.centre?.facilityType !== 'COOL_STORAGE');
         setRecommendations(recs);
         if (initialCentreId) {
           const match = recs.find(r => r.centre._id === initialCentreId);
@@ -66,7 +96,7 @@ export const BookSlotPage = () => {
         }
       })
       .catch((err) => console.error(err));
-  }, [selectedCropReg]);
+  }, [selectedCropReg, farmerLocation]);
 
   // When centre changes, fetch available time slots
   useEffect(() => {
@@ -240,15 +270,39 @@ export const BookSlotPage = () => {
 
         {/* Step 2: AI Recommended Mandi Ranking */}
         <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div className="flex items-center space-x-2">
               <span className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-xs">2</span>
               <h2 className="font-bold text-slate-900 text-sm">Select Procurement Centre (Mandi)</h2>
             </div>
-            <span className="text-[11px] text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200 font-semibold flex items-center">
-              <Sparkles className="w-3 h-3 mr-1" />
-              AI Distance & Queue Ranking
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleUseMyLocation}
+                disabled={locating}
+                className="text-[11px] text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1 rounded-full border border-indigo-200 font-semibold flex items-center space-x-1 transition"
+              >
+                <LocateFixed className="w-3 h-3" />
+                <span>
+                  {locating
+                    ? 'Locating...'
+                    : farmerLocation
+                    ? 'GPS Distance Active'
+                    : 'Rank by My GPS'}
+                </span>
+              </button>
+              <Link
+                to="/map"
+                className="text-[11px] text-sky-700 bg-sky-50 hover:bg-sky-100 px-2.5 py-1 rounded-full border border-sky-200 font-semibold flex items-center space-x-1 transition"
+              >
+                <MapPin className="w-3 h-3" />
+                <span>View Map & Cool Storage</span>
+              </Link>
+              <span className="text-[11px] text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-200 font-semibold flex items-center">
+                <Sparkles className="w-3 h-3 mr-1" />
+                AI Distance & Queue Ranking
+              </span>
+            </div>
           </div>
 
           <div className="space-y-3">
@@ -278,6 +332,32 @@ export const BookSlotPage = () => {
                   <p className="text-[11px] text-emerald-700 mt-1 font-medium">
                     Factor Breakdown: {rec.explanation}
                   </p>
+                  <div className="flex flex-wrap items-center gap-3 mt-2">
+                    <a
+                      href={getGoogleMapsDirectionsUrl(
+                        rec.centre.coordinates?.lat,
+                        rec.centre.coordinates?.lng,
+                        farmerLocation?.lat ?? null,
+                        farmerLocation?.lng ?? null
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      className="inline-flex items-center space-x-1 text-[11px] font-bold text-sky-700 hover:text-sky-900 underline"
+                    >
+                      <Navigation className="w-3 h-3" />
+                      <span>Google Maps Directions</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                    <Link
+                      to={`/map?centreId=${rec.centre._id}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="inline-flex items-center space-x-1 text-[11px] font-semibold text-slate-600 hover:text-slate-900 underline"
+                    >
+                      <MapPin className="w-3 h-3" />
+                      <span>Show Pin on Map</span>
+                    </Link>
+                  </div>
                 </div>
 
                 <div className="flex sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto text-xs">

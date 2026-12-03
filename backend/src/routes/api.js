@@ -13,6 +13,7 @@ const procCtrl = require('../controllers/procurementController');
 const aiCtrl = require('../controllers/aiController');
 const adminCtrl = require('../controllers/adminController');
 const notifCtrl = require('../controllers/notificationController');
+const nagiosCtrl = require('../controllers/nagiosController');
 
 // 1. Auth & Profile
 router.post('/auth/register', authCtrl.register);
@@ -43,12 +44,18 @@ router.post('/bookings/:id/cancel', requireAuth, bookingCtrl.cancelBookingHandle
 router.get('/centres/:id/queue', queueCtrl.getQueue);
 router.post('/officer/bookings/:id/check-in', requireAuth, requireRoles('OFFICER', 'ADMIN'), queueCtrl.checkInFarmer);
 router.post('/officer/bookings/:id/start-service', requireAuth, requireRoles('OFFICER', 'ADMIN'), queueCtrl.startService);
+router.post('/officer/bookings/:id/no-show', requireAuth, requireRoles('OFFICER', 'ADMIN'), bookingCtrl.markNoShowHandler);
 
 // 5. Procurement & Payments
 router.post('/officer/bookings/:id/finalize', requireAuth, requireRoles('OFFICER', 'ADMIN'), procCtrl.finalizeProcurement);
+router.patch('/officer/procurement-records/:id/amend', requireAuth, requireRoles('OFFICER', 'ADMIN'), procCtrl.amendProcurementRecord);
 router.get('/procurement-records/:id', requireAuth, procCtrl.getProcurementRecord);
 router.get('/payments', requireAuth, procCtrl.getPayments);
+router.get('/payments/:id/ledger', requireAuth, procCtrl.getPaymentLedgerHandler);
 router.post('/officer/payments/:id/process', requireAuth, requireRoles('OFFICER', 'ADMIN'), procCtrl.processPayment);
+router.post('/officer/payments/:id/fail', requireAuth, requireRoles('OFFICER', 'ADMIN'), procCtrl.failPaymentHandler);
+router.post('/officer/payments/:id/retry', requireAuth, requireRoles('OFFICER', 'ADMIN'), procCtrl.retryPaymentHandler);
+router.get('/admin/ledger-reconciliation', requireAuth, requireRoles('ADMIN'), procCtrl.getLedgerReconciliationHandler);
 
 // 6. Notifications
 router.get('/notifications', requireAuth, notifCtrl.getMyNotifications);
@@ -64,5 +71,20 @@ router.get('/admin/forecast', requireAuth, requireRoles('OFFICER', 'ADMIN'), aiC
 // 8. Admin Oversight & Analytics
 router.get('/admin/analytics', requireAuth, requireRoles('ADMIN'), adminCtrl.getAnalytics);
 router.get('/admin/audit-logs', requireAuth, requireRoles('ADMIN'), adminCtrl.getAuditLogs);
+
+// 9. Nagios Monitoring (Admin only)
+router.get(
+  '/admin/nagios/services',
+  requireAuth,
+  requireRoles('ADMIN'),
+  nagiosCtrl.getServices
+);
+
+router.get(
+  '/admin/nagios/hosts',
+  requireAuth,
+  requireRoles('ADMIN'),
+  nagiosCtrl.getHosts
+);
 
 module.exports = router;

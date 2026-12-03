@@ -14,12 +14,8 @@ const PaymentRecord = require('../models/PaymentRecord');
 const Notification = require('../models/Notification');
 const AuditLog = require('../models/AuditLog');
 
-const seedData = async () => {
-  try {
-    const mongoUri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/farmer_procurement';
-    await mongoose.connect(mongoUri);
-    console.log('[Seed] Connected to MongoDB...');
-
+const populateDemoData = async ({ clearExisting = true } = {}) => {
+  if (clearExisting) {
     // Clear existing collections
     await Promise.all([
       User.deleteMany({}),
@@ -35,9 +31,10 @@ const seedData = async () => {
       AuditLog.deleteMany({})
     ]);
     console.log('[Seed] Cleared existing demo data.');
+  }
 
-    const salt = await bcrypt.genSalt(10);
-    const demoPasswordHash = await bcrypt.hash('password123', salt);
+  const salt = await bcrypt.genSalt(10);
+  const demoPasswordHash = await bcrypt.hash('password123', salt);
 
     // 1. Create Crops
     const wheat = await Crop.create({
@@ -109,6 +106,7 @@ const seedData = async () => {
     const jagraonCentre = await ProcurementCentre.create({
       name: 'Jagraon Grain Procurement Sub-Yard',
       code: 'MANDI-JGN-03',
+      facilityType: 'MANDI',
       district: 'Ludhiana',
       state: 'Punjab',
       address: 'Moga Road, Jagraon, District Ludhiana, Punjab 142026',
@@ -121,7 +119,42 @@ const seedData = async () => {
       officerInCharge: 'Sh. Rajesh Kumar (Assistant Food Controller)'
     });
 
-    console.log('[Seed] Procurement Centres initialized: Khanna, Rajpura, Jagraon.');
+    // Demo Cool Storage Facilities for Map & Farmer Navigation
+    const khannaCoolStorage = await ProcurementCentre.create({
+      name: 'Khanna Agro Cool Storage (Demo)',
+      code: 'COOL-KHN-01',
+      facilityType: 'COOL_STORAGE',
+      district: 'Ludhiana',
+      state: 'Punjab',
+      address: 'NH-44 Service Lane, Opp. Grain Market Gate 2, Khanna, Ludhiana, Punjab 141401',
+      coordinates: { lat: 30.7138, lng: 76.2285 },
+      supportedCropIds: [wheat._id, paddy._id, mustard._id],
+      openingHours: '24 Hours (Cold Chain Access)',
+      dailyCapacityQuintals: 5000,
+      activeWeighbridges: 2,
+      storageTemperatureRange: '2°C to 4°C (Controlled Atmosphere)',
+      contactPhone: '+91-1628-224810',
+      officerInCharge: 'Er. Harpreet Singh (Cold Chain Manager)'
+    });
+
+    const ludhianaCoolStorage = await ProcurementCentre.create({
+      name: 'Ludhiana Kisan Cold Storage Hub (Demo)',
+      code: 'COOL-LUD-02',
+      facilityType: 'COOL_STORAGE',
+      district: 'Ludhiana',
+      state: 'Punjab',
+      address: 'Gill Road Agro Logistics Park, Ludhiana, Punjab 141003',
+      coordinates: { lat: 30.8746, lng: 75.8573 },
+      supportedCropIds: [wheat._id, mustard._id],
+      openingHours: '06:00 AM - 10:00 PM',
+      dailyCapacityQuintals: 4200,
+      activeWeighbridges: 1,
+      storageTemperatureRange: '0°C to 4°C (Multi-Chamber Cold Storage)',
+      contactPhone: '+91-161-2491102',
+      officerInCharge: 'Smt. Navjot Kaur (Cold Storage Supervisor)'
+    });
+
+    console.log('[Seed] Procurement Centres & Demo Cool Storages initialized: Khanna, Rajpura, Jagraon, Cool Storages.');
 
     // 3. Create Users
     // Admin
@@ -437,14 +470,31 @@ const seedData = async () => {
       }
     ]);
 
-    console.log('[Seed] Database successfully populated with realistic demo dataset!');
-    console.log('========================================================');
-    console.log('DEMO ACCOUNTS READY FOR EVALUATION / PRESENTATION:');
-    console.log('1. Farmer:  Phone: 9876543210  | Password: password123');
-    console.log('2. Farmer:  Phone: 9812345678  | Password: password123');
-    console.log('3. Officer: Phone: 9876500001  | Password: password123');
-    console.log('4. Admin:   Phone: 9999900000  | Password: password123');
-    console.log('========================================================');
+  console.log('[Seed] Database successfully populated with realistic demo dataset!');
+  console.log('========================================================');
+  console.log('DEMO ACCOUNTS READY FOR EVALUATION / PRESENTATION:');
+  console.log('1. Farmer:  Phone: 9876543210  | Password: password123');
+  console.log('2. Farmer:  Phone: 9812345678  | Password: password123');
+  console.log('3. Officer: Phone: 9876500001  | Password: password123');
+  console.log('4. Admin:   Phone: 9999900000  | Password: password123');
+  console.log('========================================================');
+};
+
+const ensureSeeded = async () => {
+  const userCount = await User.countDocuments();
+  if (userCount === 0) {
+    console.log('[Seed] No users found in database. Auto-seeding demo dataset...');
+    await populateDemoData({ clearExisting: true });
+  }
+};
+
+const seedData = async () => {
+  try {
+    const mongoUri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/farmer_procurement';
+    await mongoose.connect(mongoUri);
+    console.log('[Seed] Connected to MongoDB...');
+
+    await populateDemoData({ clearExisting: true });
 
     process.exit(0);
   } catch (error) {
@@ -453,4 +503,12 @@ const seedData = async () => {
   }
 };
 
-seedData();
+if (require.main === module) {
+  seedData();
+}
+
+module.exports = {
+  populateDemoData,
+  ensureSeeded,
+  seedData
+};

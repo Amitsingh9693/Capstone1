@@ -47,7 +47,11 @@ const bookingSchema = new mongoose.Schema({
   serviceStartedAt: { type: Date },
   completedAt: { type: Date },
   cancelledAt: { type: Date },
-  cancellationReason: { type: String }
+  cancellationReason: { type: String },
+  cancelledBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  cancelledByRole: { type: String, enum: ['FARMER', 'OFFICER', 'ADMIN', 'SYSTEM'] },
+  noShowAt: { type: Date },
+  noShowReason: { type: String }
 }, { timestamps: true });
 
 bookingSchema.index({ farmerId: 1, createdAt: -1 });

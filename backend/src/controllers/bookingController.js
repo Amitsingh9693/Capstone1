@@ -1,5 +1,5 @@
 const Booking = require('../models/Booking');
-const { createBooking, cancelBooking } = require('../services/bookingService');
+const { createBooking, cancelBooking, markNoShow } = require('../services/bookingService');
 const { calculateWaitTimeEstimate } = require('../services/queueService');
 
 const bookSlot = async (req, res, next) => {
@@ -126,8 +126,8 @@ const getBookingById = async (req, res, next) => {
 
 const cancelBookingHandler = async (req, res, next) => {
   try {
-    const { reason } = req.body;
-    const booking = await cancelBooking({
+    const { reason } = req.body || {};
+    const { booking, alreadyCancelled } = await cancelBooking({
       bookingId: req.params.id,
       userId: req.user._id,
       userRole: req.user.role,
@@ -136,7 +136,27 @@ const cancelBookingHandler = async (req, res, next) => {
     });
 
     res.status(200).json({
-      message: 'Booking cancelled successfully.',
+      message: alreadyCancelled ? 'Booking was already cancelled.' : 'Booking cancelled successfully.',
+      data: booking
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const markNoShowHandler = async (req, res, next) => {
+  try {
+    const { reason } = req.body || {};
+    const { booking, alreadyMarked } = await markNoShow({
+      bookingId: req.params.id,
+      userId: req.user._id,
+      userRole: req.user.role,
+      reason,
+      req
+    });
+
+    res.status(200).json({
+      message: alreadyMarked ? 'Booking was already marked NO_SHOW.' : 'Booking marked as NO_SHOW.',
       data: booking
     });
   } catch (error) {
@@ -148,5 +168,6 @@ module.exports = {
   bookSlot,
   getBookings,
   getBookingById,
-  cancelBookingHandler
+  cancelBookingHandler,
+  markNoShowHandler
 };

@@ -12,7 +12,7 @@ const { calculateWaitTimeEstimate } = require('./queueService');
  * Score = wD * distance + wQ * queue_wait + wA * slot_unavailability + wC * capacity_pressure
  */
 const recommendCentres = async ({ cropId, userLat, userLng, userDistrict }) => {
-  const query = { isActive: true };
+  const query = { isActive: true, facilityType: { $ne: 'COOL_STORAGE' } };
   if (cropId) {
     query.supportedCropIds = cropId;
   }

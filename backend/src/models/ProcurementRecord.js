@@ -61,6 +61,15 @@ const procurementRecordSchema = new mongoose.Schema({
   rejectionReason: { type: String },
   mspPerQuintal: { type: Number, required: true },
   totalAmount: { type: Number, required: true },
+  payoutBreakdown: {
+    grossValueBeforeDeductions: { type: Number },
+    moistureDeductionKg: { type: Number, default: 0 },
+    foreignMatterDeductionKg: { type: Number, default: 0 },
+    manualDeductionKg: { type: Number, default: 0 },
+    gradeMultiplier: { type: Number, default: 1 },
+    effectiveRatePerQuintal: { type: Number },
+    totalDeductionValue: { type: Number, default: 0 }
+  },
   finalizedAt: { type: Date, default: Date.now },
   amendments: [amendmentSchema]
 }, { timestamps: true });

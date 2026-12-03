@@ -14,7 +14,8 @@ import {
   Clock, 
   ClipboardCheck, 
   FileText,
-  UserCheck
+  UserCheck,
+  MapPin
 } from 'lucide-react';
 
 export const Navbar = () => {
@@ -108,6 +109,11 @@ export const Navbar = () => {
             <Link to="/live-queue" className="px-3 py-2 text-sm font-medium text-slate-700 hover:text-emerald-700 hover:bg-emerald-50/50 rounded-lg transition flex items-center">
               <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping mr-1.5"></span>
               {t('liveQueue')}
+            </Link>
+
+            <Link to="/map" className="px-3 py-2 text-sm font-medium text-sky-800 hover:text-sky-900 hover:bg-sky-50 rounded-lg transition flex items-center">
+              <MapPin className="w-4 h-4 mr-1 text-sky-600" />
+              {t('storageMap')}
             </Link>
 
             <Link to="/ai-assistant" className="px-3 py-2 text-sm font-medium text-amber-700 hover:text-amber-800 hover:bg-amber-50 rounded-lg transition flex items-center">

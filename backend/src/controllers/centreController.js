@@ -5,7 +5,7 @@ const { logAuditAction } = require('../middleware/audit');
 
 const getCentres = async (req, res, next) => {
   try {
-    const { district, cropId } = req.query;
+    const { district, cropId, facilityType } = req.query;
     const query = { isActive: true };
 
     if (district) {
@@ -13,6 +13,9 @@ const getCentres = async (req, res, next) => {
     }
     if (cropId) {
       query.supportedCropIds = cropId;
+    }
+    if (facilityType) {
+      query.facilityType = facilityType;
     }
 
     const centres = await ProcurementCentre.find(query).populate('supportedCropIds');

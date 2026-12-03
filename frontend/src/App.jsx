@@ -17,6 +17,7 @@ import OfficerDashboard from './pages/officer/OfficerDashboard';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import AiAssistantPage from './pages/ai/AiAssistantPage';
 import LiveQueuePage from './pages/queue/LiveQueuePage';
+import FacilityMapPage from './pages/map/FacilityMapPage';
 
 // Protected Route Component
 const ProtectedRoute = ({ children, allowedRoles }) => {
@@ -58,6 +59,7 @@ export function App() {
                   <Route path="/" element={<LandingPage />} />
                   <Route path="/login" element={<LoginPage />} />
                   <Route path="/live-queue" element={<LiveQueuePage />} />
+                  <Route path="/map" element={<FacilityMapPage />} />
                   <Route path="/ai-assistant" element={<AiAssistantPage />} />
 
                   {/* Farmer Protected Routes */}

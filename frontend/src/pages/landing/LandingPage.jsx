@@ -14,8 +14,12 @@ import {
   Sparkles, 
   CheckCircle2, 
   TrendingUp,
-  CreditCard
+  CreditCard,
+  Snowflake,
+  Navigation,
+  ExternalLink
 } from 'lucide-react';
+import { getGoogleMapsDirectionsUrl } from '../../utils/locationUtils';
 
 export const LandingPage = () => {
   const { user, quickLogin } = useAuth();
@@ -240,12 +244,21 @@ export const LandingPage = () => {
               <h2 className="text-2xl font-bold text-slate-900">Procurement Centres & Real-Time Availability</h2>
               <p className="text-xs text-slate-500 mt-1">Live queue status and slot availability across participating APMC yards</p>
             </div>
-            <Link
-              to="/book-slot"
-              className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-lg shadow-sm transition"
-            >
-              Book a Mandi Slot →
-            </Link>
+            <div className="flex items-center space-x-2">
+              <Link
+                to="/map"
+                className="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold rounded-lg shadow-sm flex items-center space-x-1.5 transition"
+              >
+                <MapPin className="w-3.5 h-3.5" />
+                <span>View Map & Cool Storage</span>
+              </Link>
+              <Link
+                to="/book-slot"
+                className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-lg shadow-sm transition"
+              >
+                Book a Mandi Slot →
+              </Link>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -254,9 +267,23 @@ export const LandingPage = () => {
                 <div>
                   <div className="flex justify-between items-start">
                     <div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                        {c.code}
-                      </span>
+                      <div className="flex items-center space-x-1.5">
+                        <span
+                          className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border ${
+                            c.facilityType === 'COOL_STORAGE'
+                              ? 'text-sky-800 bg-sky-50 border-sky-200'
+                              : 'text-emerald-800 bg-emerald-50 border-emerald-200'
+                          }`}
+                        >
+                          {c.code}
+                        </span>
+                        {c.facilityType === 'COOL_STORAGE' && (
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-sky-700 bg-sky-100 px-2 py-0.5 rounded flex items-center space-x-1">
+                            <Snowflake className="w-3 h-3" />
+                            <span>Cool Storage</span>
+                          </span>
+                        )}
+                      </div>
                       <h3 className="font-bold text-slate-900 text-base mt-2">{c.name}</h3>
                       <p className="text-xs text-slate-500 flex items-center mt-1">
                         <MapPin className="w-3.5 h-3.5 mr-1 text-slate-400" />
@@ -285,13 +312,34 @@ export const LandingPage = () => {
                   </div>
                 </div>
 
-                <div className="pt-2">
-                  <Link
-                    to={`/book-slot?centreId=${c._id}`}
-                    className="w-full block text-center py-2 bg-slate-50 hover:bg-emerald-50 text-emerald-800 hover:text-emerald-900 font-semibold text-xs rounded-xl border border-slate-200 transition"
-                  >
-                    Select & Reserve Slot
-                  </Link>
+                <div className="pt-2 space-y-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <Link
+                      to={`/map?centreId=${c._id}`}
+                      className="text-center py-2 bg-sky-50 hover:bg-sky-100 text-sky-800 font-semibold text-xs rounded-xl border border-sky-200 flex items-center justify-center space-x-1 transition"
+                    >
+                      <MapPin className="w-3.5 h-3.5" />
+                      <span>Show on Map</span>
+                    </Link>
+                    <a
+                      href={getGoogleMapsDirectionsUrl(c.coordinates?.lat, c.coordinates?.lng)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-center py-2 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs rounded-xl flex items-center justify-center space-x-1 transition"
+                    >
+                      <Navigation className="w-3 h-3" />
+                      <span>Google Maps</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
+                  {c.facilityType !== 'COOL_STORAGE' && (
+                    <Link
+                      to={`/book-slot?centreId=${c._id}`}
+                      className="w-full block text-center py-2 bg-slate-50 hover:bg-emerald-50 text-emerald-800 hover:text-emerald-900 font-semibold text-xs rounded-xl border border-slate-200 transition"
+                    >
+                      Select & Reserve Slot
+                    </Link>
+                  )}
                 </div>
               </div>
             ))}

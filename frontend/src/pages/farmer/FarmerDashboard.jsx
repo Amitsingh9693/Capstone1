@@ -17,8 +17,11 @@ import {
   PlusCircle, 
   ArrowRight,
   TrendingUp,
-  XCircle
+  XCircle,
+  Navigation,
+  ExternalLink
 } from 'lucide-react';
+import { getGoogleMapsDirectionsUrl } from '../../utils/locationUtils';
 
 export const FarmerDashboard = () => {
   const { user } = useAuth();
@@ -93,7 +96,14 @@ export const FarmerDashboard = () => {
           </p>
         </div>
 
-        <div className="flex items-center space-x-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            to="/map"
+            className="px-4 py-2.5 bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-bold rounded-xl border border-sky-200 flex items-center space-x-1.5 transition"
+          >
+            <MapPin className="w-4 h-4" />
+            <span>Mandi & Cool Storage Map</span>
+          </Link>
           <Link
             to="/book-slot"
             className="px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-xl shadow-sm flex items-center space-x-1.5 transition"
@@ -136,6 +146,28 @@ export const FarmerDashboard = () => {
                   {activeBooking.centreId?.name}
                 </p>
                 <p className="text-xs text-slate-300">{activeBooking.centreId?.address}</p>
+                <div className="flex flex-wrap items-center gap-2 mt-2">
+                  <a
+                    href={getGoogleMapsDirectionsUrl(
+                      activeBooking.centreId?.coordinates?.lat,
+                      activeBooking.centreId?.coordinates?.lng
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center space-x-1 px-2.5 py-1 bg-white/15 hover:bg-white/25 text-amber-300 text-[11px] font-bold rounded-lg border border-white/15 transition"
+                  >
+                    <Navigation className="w-3 h-3" />
+                    <span>Directions (Google Maps)</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                  <Link
+                    to={`/map?centreId=${activeBooking.centreId?._id}`}
+                    className="inline-flex items-center space-x-1 px-2.5 py-1 bg-white/10 hover:bg-white/20 text-emerald-200 text-[11px] font-semibold rounded-lg border border-white/15 transition"
+                  >
+                    <MapPin className="w-3 h-3" />
+                    <span>View on Map</span>
+                  </Link>
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3 text-xs pt-2">
